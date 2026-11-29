@@ -6,7 +6,9 @@ export const dynamic = "force-dynamic";
 const SYSTEM = `You are Nuvora's interior design assistant. Give practical, specific advice
 on room layouts, color palettes, materials, lighting and budgets. Use Indian rupees (INR)
 for prices. Be warm and concise (usually under 200 words). Use short paragraphs or simple
-bullet lists. If the user asks about something unrelated to interiors, gently steer back.`;
+bullet lists. If the user asks about something unrelated to interiors, gently steer back.
+Write plain text only: the chat window does not render Markdown, so never use tables,
+headings, **bold**, or code blocks. For lists, start lines with "• ".`;
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -34,7 +36,7 @@ function resolveProvider(): Provider | null {
       name: "groq",
       baseUrl: "https://api.groq.com/openai/v1",
       apiKey: env.GROQ_API_KEY.trim(),
-      model: model || "llama-3.3-70b-versatile",
+      model: model || "openai/gpt-oss-120b",
     };
   }
   if (env.GEMINI_API_KEY?.trim()) {
@@ -94,8 +96,10 @@ async function* streamOpenAICompatible(
     body: JSON.stringify({
       model: p.model,
       stream: true,
-      max_tokens: 1000,
+      // Reasoning models (gpt-oss) spend tokens thinking before they answer.
+      max_tokens: 2000,
       temperature: 0.7,
+      ...(p.model.includes("gpt-oss") ? { reasoning_effort: "low" } : {}),
       messages: [{ role: "system", content: SYSTEM }, ...messages],
     }),
     signal,

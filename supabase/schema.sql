@@ -12,6 +12,10 @@ create table if not exists public.designs (
 create index if not exists designs_user_updated_idx
   on public.designs (user_id, updated_at desc);
 
+-- Newer Supabase projects don't auto-grant table access to the API roles.
+-- Only signed-in users get access; RLS below limits them to their own rows.
+grant select, insert, update, delete on public.designs to authenticated;
+
 -- Row Level Security: each user can only see and change their own designs.
 alter table public.designs enable row level security;
 
