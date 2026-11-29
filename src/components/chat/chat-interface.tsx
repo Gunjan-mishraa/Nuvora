@@ -2,18 +2,12 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import { Send, Sparkles, RotateCcw, Square } from "lucide-react";
+import { Send, Sparkles, RotateCcw, Square, Lightbulb, ChevronDown } from "lucide-react";
 import { getChatProvider, type ChatMessage } from "@/lib/ai";
 import { useChatStore, newId } from "@/lib/store/chat-store";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-
-const SUGGESTIONS = [
-  "Design a cozy Scandinavian bedroom",
-  "What colors suit a small living room?",
-  "Plan a ₹2,50,000 kitchen refresh",
-  "Bohemian style ideas for a home office",
-];
+import { QUESTION_GROUPS } from "@/lib/data/chat-questions";
 
 const provider = getChatProvider();
 
@@ -23,6 +17,9 @@ export function ChatInterface() {
     useChatStore();
 
   const [input, setInput] = useState("");
+  const [groupId, setGroupId] = useState(QUESTION_GROUPS[0].id);
+  const [showQuick, setShowQuick] = useState(false);
+  const group = QUESTION_GROUPS.find((g) => g.id === groupId) ?? QUESTION_GROUPS[0];
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const prefillHandled = useRef(false);
@@ -114,21 +111,24 @@ export function ChatInterface() {
                 Your design assistant
               </h2>
               <p className="mt-2 max-w-md text-muted-foreground">
-                Ask about layouts, palettes, styles, or budgets. This demo runs a
-                built-in assistant — no account needed.
+                Ask about layouts, palettes, styles, or budgets — or pick a question below to
+                get started.
               </p>
             </div>
-            <div className="grid w-full max-w-xl gap-2 sm:grid-cols-2">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => send(s)}
-                  className="focus-ring rounded-lg border border-border bg-surface p-3 text-left text-sm transition-colors hover:border-primary/40 hover:bg-surface-muted"
-                >
-                  {s}
-                </button>
-              ))}
+            <div className="w-full max-w-xl">
+              <QuestionTabs active={group.id} onSelect={setGroupId} />
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {group.questions.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => send(q)}
+                    className="focus-ring rounded-lg border border-border bg-surface p-3 text-left text-sm transition-colors hover:border-primary/40 hover:bg-surface-muted"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         ) : (
@@ -142,6 +142,42 @@ export function ChatInterface() {
 
       {/* Composer */}
       <div className="border-t border-border bg-surface/80 px-4 py-3 backdrop-blur">
+        {!isEmpty && (
+          <div className="mb-2">
+            <button
+              type="button"
+              onClick={() => setShowQuick((v) => !v)}
+              aria-expanded={showQuick}
+              className="focus-ring inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              <Lightbulb className="h-3.5 w-3.5" /> Quick questions
+              <ChevronDown
+                className={cn("h-3.5 w-3.5 transition-transform", showQuick && "rotate-180")}
+              />
+            </button>
+            {showQuick && (
+              <div className="mt-2 space-y-2">
+                <QuestionTabs active={group.id} onSelect={setGroupId} />
+                <div className="scrollbar-thin flex gap-2 overflow-x-auto pb-1">
+                  {group.questions.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      disabled={isStreaming}
+                      onClick={() => {
+                        setShowQuick(false);
+                        void send(q);
+                      }}
+                      className="focus-ring shrink-0 rounded-full border border-border bg-surface px-3 py-1.5 text-xs transition-colors hover:border-primary/40 hover:bg-surface-muted disabled:opacity-50"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -191,6 +227,36 @@ export function ChatInterface() {
   );
 }
 
+function QuestionTabs({
+  active,
+  onSelect,
+}: {
+  active: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div role="tablist" aria-label="Question topics" className="flex flex-wrap justify-center gap-1.5">
+      {QUESTION_GROUPS.map((g) => (
+        <button
+          key={g.id}
+          type="button"
+          role="tab"
+          aria-selected={g.id === active}
+          onClick={() => onSelect(g.id)}
+          className={cn(
+            "focus-ring rounded-full px-3 py-1 text-xs font-medium transition-colors",
+            g.id === active
+              ? "bg-primary text-primary-foreground"
+              : "border border-border text-muted-foreground hover:bg-surface-muted",
+          )}
+        >
+          {g.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function MessageBubble({
   message,
   streaming,
@@ -214,11 +280,35 @@ function MessageBubble({
           <span className="inline-flex gap-1">
             <Dot /> <Dot delay={0.15} /> <Dot delay={0.3} />
           </span>
-        ) : (
+        ) : isUser ? (
           message.content
+        ) : (
+          <FormattedText text={message.content} />
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Models sometimes reply with light Markdown despite instructions. Render
+ * **bold** as bold and drop heading hashes, so no stray symbols show up.
+ */
+function FormattedText({ text }: { text: string }) {
+  const clean = text.replace(/^#{1,6}\s+/gm, "");
+  const parts = clean.split(/(\*\*[^*\n]+\*\*)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+          <strong key={i} className="font-semibold">
+            {part.slice(2, -2)}
+          </strong>
+        ) : (
+          part
+        ),
+      )}
+    </>
   );
 }
 
