@@ -8,8 +8,7 @@ import { Menu, X } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/nav";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { AccountMenu } from "@/components/auth/account-menu";
-import { Button } from "@/components/ui/button";
+import { AccountMenu, MobileAccount } from "@/components/auth/account-menu";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
@@ -112,14 +111,7 @@ export function SiteHeader() {
                   </Link>
                 );
               })}
-              <div className="mt-2 flex gap-2 border-t border-border pt-4">
-                <Button asChild variant="outline" size="md" className="flex-1">
-                  <Link href="/login">Log in</Link>
-                </Button>
-                <Button asChild size="md" className="flex-1">
-                  <Link href="/register">Get started</Link>
-                </Button>
-              </div>
+              <MobileAccount />
             </nav>
           </motion.div>
         )}

@@ -11,24 +11,31 @@ import { useAuthStore, toUser } from "@/lib/store/auth-store";
  */
 export function AuthSync() {
   const setUser = useAuthStore((s) => s.setUser);
+  const setReady = useAuthStore((s) => s.setReady);
 
   useEffect(() => {
     if (!supabase) return;
     let active = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (active) setUser(data.session?.user ? toUser(data.session.user) : null);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (active) setUser(data.session?.user ? toUser(data.session.user) : null);
+      })
+      .finally(() => {
+        if (active) setReady();
+      });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ? toUser(session.user) : null);
+      setReady();
     });
 
     return () => {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, [setUser]);
+  }, [setUser, setReady]);
 
   return null;
 }

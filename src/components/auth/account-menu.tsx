@@ -87,9 +87,9 @@ export function AccountMenu() {
           <button
             type="button"
             role="menuitem"
-            onClick={() => {
-              logout();
+            onClick={async () => {
               setOpen(false);
+              await logout();
               router.push("/");
             }}
             className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
@@ -98,6 +98,51 @@ export function AccountMenu() {
           </button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Account actions for the mobile menu: login/register when signed out, else name + log out. */
+export function MobileAccount() {
+  const router = useRouter();
+  const user = useAuthStore((s) => s.user);
+  const logout = useAuthStore((s) => s.logout);
+  const mounted = useMounted();
+
+  if (!mounted) return null;
+
+  if (!user) {
+    return (
+      <div className="mt-2 flex gap-2 border-t border-border pt-4">
+        <Button asChild variant="outline" size="md" className="flex-1">
+          <Link href="/login">Log in</Link>
+        </Button>
+        <Button asChild size="md" className="flex-1">
+          <Link href="/register">Get started</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2 flex items-center gap-3 border-t border-border pt-4">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+        {user.name.charAt(0).toUpperCase() || "U"}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium capitalize">{user.name}</span>
+        <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+      </span>
+      <Button
+        variant="outline"
+        size="md"
+        onClick={async () => {
+          await logout();
+          router.push("/");
+        }}
+      >
+        <LogOut className="h-4 w-4" /> Log out
+      </Button>
     </div>
   );
 }
