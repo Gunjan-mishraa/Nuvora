@@ -9,7 +9,7 @@ react-three-fiber.
 
 > **Works with or without a backend.** With no env vars it runs as an offline demo
 > (mock auth, rule-based assistant, data in `localStorage`). Add the keys in
-> [DEPLOY.md](DEPLOY.md) to switch on a real Claude-powered assistant
+> [DEPLOY.md](DEPLOY.md) to switch on a real AI assistant (free via Groq or Gemini)
 > (`/api/chat`), Supabase login, and cloud-saved designs. Every one of those pieces sits behind a small interface so it
 > can be swapped for a real service without touching the UI — see
 > [Going live](#going-live).
