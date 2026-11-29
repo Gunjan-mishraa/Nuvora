@@ -1,0 +1,22 @@
+-- Run this once in Supabase: Dashboard → SQL Editor → New query → paste → Run.
+
+create table if not exists public.designs (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name        text not null default 'Untitled room',
+  data        jsonb not null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists designs_user_updated_idx
+  on public.designs (user_id, updated_at desc);
+
+-- Row Level Security: each user can only see and change their own designs.
+alter table public.designs enable row level security;
+
+drop policy if exists "users manage their own designs" on public.designs;
+create policy "users manage their own designs"
+  on public.designs for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
