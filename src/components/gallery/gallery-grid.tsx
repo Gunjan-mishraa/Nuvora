@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
+import { Clock, Sparkles } from "lucide-react";
 import {
   GALLERY,
   CATEGORIES,
@@ -19,6 +20,8 @@ import { cn } from "@/lib/utils";
 export function GalleryGrid() {
   const [category, setCategory] = useState<RoomCategory | "All">("All");
   const [selected, setSelected] = useState<GalleryItem | null>(null);
+  // Which item's "Recreate in editor" was clicked (the feature isn't built yet).
+  const [comingSoonFor, setComingSoonFor] = useState<string | null>(null);
 
   const items = useMemo(
     () =>
@@ -134,10 +137,8 @@ export function GalleryGrid() {
                 </p>
               )}
               <div className="flex flex-wrap gap-2 pt-2">
-                <Button asChild>
-                  <a href={`/editor?style=${encodeURIComponent(selected.style)}`}>
-                    Recreate in editor
-                  </a>
+                <Button type="button" onClick={() => setComingSoonFor(selected.id)}>
+                  <Sparkles className="h-4 w-4" /> Recreate in editor
                 </Button>
                 <Button asChild variant="outline">
                   <a href={`/chat?prompt=${encodeURIComponent(`Design a ${selected.category} in ${selected.style} style`)}`}>
@@ -145,6 +146,19 @@ export function GalleryGrid() {
                   </a>
                 </Button>
               </div>
+              {comingSoonFor === selected.id && (
+                <p
+                  role="status"
+                  className="flex items-start gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm"
+                >
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span>
+                    <strong className="font-semibold">Coming soon!</strong> Creating a room from
+                    inspiration will be added in a future update. For now, open the Room Editor
+                    and build it yourself, or ask the AI for a plan.
+                  </span>
+                </p>
+              )}
             </div>
           </div>
         )}

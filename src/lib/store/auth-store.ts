@@ -60,6 +60,8 @@ function friendly(message: string | undefined): string {
 }
 
 const origin = () => (typeof window !== "undefined" ? window.location.origin : "");
+/** Stable per-email id in demo mode, so each demo account keeps its own workspace. */
+const demoId = (email: string) => `demo-${email.trim().toLowerCase()}`;
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const useAuthStore = create<AuthState>()(
@@ -85,7 +87,7 @@ export const useAuthStore = create<AuthState>()(
         await delay(500);
         set({
           user: {
-            id: `u-${Date.now().toString(36)}`,
+            id: demoId(email),
             name: email.split("@")[0].replace(/[._-]/g, " "),
             email,
           },
@@ -120,7 +122,7 @@ export const useAuthStore = create<AuthState>()(
           return { ok: true };
         }
         await delay(500);
-        set({ user: { id: `u-${Date.now().toString(36)}`, name, email } });
+        set({ user: { id: demoId(email), name, email } });
         return { ok: true };
       },
 

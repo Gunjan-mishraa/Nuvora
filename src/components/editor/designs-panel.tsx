@@ -76,8 +76,8 @@ export function DesignsPanel() {
 
   return (
     <>
-      <Button size="sm" variant="outline" onClick={openPanel}>
-        <FolderOpen className="h-4 w-4" /> My designs
+      <Button size="sm" variant="outline" onClick={openPanel} aria-label="My designs">
+        <FolderOpen className="h-4 w-4" /> <span className="hidden sm:inline">My designs</span>
       </Button>
 
       <Modal open={open} onClose={() => setOpen(false)} label="My designs" className="max-w-lg">

@@ -24,3 +24,23 @@ create policy "users manage their own designs"
   on public.designs for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- ------------------------------------------------------------------
+-- Workspaces: the room currently open in each account's editor.
+-- One row per user, auto-saved by the app (src/lib/workspace.ts).
+-- ------------------------------------------------------------------
+create table if not exists public.workspaces (
+  user_id     uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  data        jsonb not null,
+  updated_at  timestamptz not null default now()
+);
+
+grant select, insert, update, delete on public.workspaces to authenticated;
+
+alter table public.workspaces enable row level security;
+
+drop policy if exists "users manage their own workspace" on public.workspaces;
+create policy "users manage their own workspace"
+  on public.workspaces for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
